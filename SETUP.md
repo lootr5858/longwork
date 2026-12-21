@@ -66,6 +66,14 @@ setup check below must verify that native hook `session_id` reaches the same
 registration. If that variable is absent, activation fails visibly rather than
 inventing an ID. Registration does not install, enable, or trust hooks.
 
+### Antigravity
+
+Expose the skills directory via `~/.gemini/config/skills.json` (or `~/.gemini/config/skills`). Merge the `"longwork-guard"` entry from [`antigravity/hooks.json`](antigravity/hooks.json) into `~/.gemini/config/hooks.json`. Adjust command paths if the entry is installed outside `$HOME/.agents/skills/longwork`.
+
+When using Antigravity through T3 Code, T3 isolates `GEMINI_HOME` to `~/.t3/userdata/providers/antigravity/<hash>/` and does not auto-link `config/hooks.json`; symlink `<profile>/config/hooks.json -> ~/.gemini/config/hooks.json`.
+
+The entry's Antigravity section uses `ANTIGRAVITY_CONVERSATION_ID` supplied to shell tools and maps `PreInvocation` (`invocationNum == 0`) to `mark` and `Stop` (`continuationActive`, `decision: "continue"`) to `check`. Because Antigravity's `Stop` protojson schema only accepts `decision` and `reason`, an unresolved retry exits cleanly with `{}` rather than injecting a `systemMessage`.
+
 ## Verify once after installation
 
 Use a disposable task folder and a fresh agent session:

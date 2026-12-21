@@ -27,7 +27,7 @@ class GuardTests(unittest.TestCase):
             (task / name).write_text(name + "\n")
 
     def run_guard(self, action, agent="claude", sid="session-1", path=None,
-                  init=False, retry=False, env=None):
+                  init=False, retry=False, invocation_num=0, env=None):
         args = ["bash", str(SOURCE / "guard.sh"), action, agent]
         if action in ("register", "off"):
             args.append(sid)
@@ -35,7 +35,11 @@ class GuardTests(unittest.TestCase):
             if init:
                 args.append("init")
             args.append(str(self.task if path is None else path))
-        payload = {"session_id": sid, "stop_hook_active": retry}
+        if agent == "antigravity":
+            payload = {"conversationId": sid, "continuationActive": retry,
+                       "invocationNum": invocation_num}
+        else:
+            payload = {"session_id": sid, "stop_hook_active": retry}
         result = subprocess.run(args, input=json.dumps(payload), text=True,
                                 capture_output=True, env=env or self.env)
         return result
@@ -47,13 +51,15 @@ class GuardTests(unittest.TestCase):
 
     def block(self, **kwargs):
         response = json.loads(self.ok("check", **kwargs))
-        self.assertEqual(response["decision"], "block")
+        expected = "continue" if kwargs.get("agent") == "antigravity" else "block"
+        self.assertEqual(response["decision"], expected)
         return response
 
     def test_unregistered_hooks_are_silent_and_create_nothing(self):
-        for agent in ("claude", "codex"):
+        for agent in ("claude", "codex", "antigravity"):
+            expected = "{}\n" if agent == "antigravity" else ""
             for action in ("mark", "check"):
-                self.assertEqual(self.ok(action, agent=agent), "")
+                self.assertEqual(self.ok(action, agent=agent), expected)
         self.assertFalse((self.root / "store").exists())
 
     def test_resume_first_turn_is_checked(self):
@@ -200,6 +206,24 @@ class GuardTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("invalid guard state", result.stderr)
 
+    def test_antigravity_invocation_gating_and_retry(self):
+        self.assertIn("on for", self.ok("register", agent="antigravity"))
+        self.assertEqual(self.ok("mark", agent="antigravity", invocation_num=0), "{}\n")
+        # Updating a file mid-turn must not be masked by follow-up PreInvocation calls.
+        (self.task / "LOG.md").write_text("mid-turn update\n")
+        self.assertEqual(self.ok("mark", agent="antigravity", invocation_num=1), "{}\n")
+        self.assertEqual(self.ok("check", agent="antigravity"), "{}\n")
+        # Next turn starts at invocationNum=0, snapshots the new baseline, and enforces.
+        self.assertEqual(self.ok("mark", agent="antigravity", invocation_num=0), "{}\n")
+        self.block(agent="antigravity")
+        # Unresolved continuation allows stop cleanly with {} (no systemMessage).
+        self.assertEqual(self.ok("check", agent="antigravity", retry=True), "{}\n")
+        # Subsequent turn enforces again.
+        self.assertEqual(self.ok("mark", agent="antigravity", invocation_num=0), "{}\n")
+        self.block(agent="antigravity")
+        self.ok("off", agent="antigravity")
+        self.assertEqual(self.ok("check", agent="antigravity"), "{}\n")
+
     def test_linked_skill_folder_and_hook_commands(self):
         home = self.root / "home with spaces"
         for skills in (home / ".claude" / "skills", home / ".agents" / "skills"):
@@ -218,6 +242,21 @@ class GuardTests(unittest.TestCase):
             self.assertEqual(set(commands), {"UserPromptSubmit", "Stop"})
             self.assertTrue(all(f" {agent}" in c for c in commands.values()))
             self.check_hook_commands(agent, commands, env)
+        agy = {event: handlers[0]["command"] for event, handlers in
+               json.loads((SOURCE / "antigravity" / "hooks.json").read_text())["longwork-guard"].items()}
+        self.assertEqual(set(agy), {"PreInvocation", "Stop"})
+        self.ok("register", agent="antigravity", env=env)
+        for event, decision in (("PreInvocation", False), ("Stop", True)):
+            result = subprocess.run(["bash", "-c", agy[event]], input=json.dumps({
+                "conversationId": "session-1", "invocationNum": 0,
+                "hookEventName": event, "continuationActive": False,
+            }), env=env, text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            parsed = json.loads(result.stdout)
+            if decision:
+                self.assertEqual(parsed["decision"], "continue")
+            else:
+                self.assertEqual(parsed, {})
 
     def check_hook_commands(self, agent, hooks, env):
         self.ok("register", agent=agent, env=env)

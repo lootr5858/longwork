@@ -1,5 +1,5 @@
 #!/bin/bash
-# Shared turn-update reminder for local Claude Code and Codex sessions.
+# Shared turn-update reminder for local Claude Code, Codex, and Antigravity sessions.
 # register <agent> <session-id> [init] <task-dir> | off <agent> <session-id>
 # mark <agent> | check <agent>   (native hook JSON on stdin)
 set -u
@@ -9,17 +9,28 @@ umask 077
 fail() { printf 'longwork guard: %s\n' "$*" >&2; exit 1; }
 action=${1-}
 agent=${2-}
-case "$agent" in claude|codex) ;; *) fail 'agent must be claude or codex' ;; esac
+case "$agent" in claude|codex|antigravity) ;; *) fail 'agent must be claude, codex, or antigravity' ;; esac
 command -v jq >/dev/null 2>&1 || fail 'jq is required'
 # Native hooks and sandboxed shell tools may have different TMPDIR values.
 store="${LONGWORK_GUARD_DIR:-/tmp/longwork-$(id -u)}/$agent"
+
+ok_empty() {
+  if [ "$agent" = antigravity ]; then
+    printf '{}\n'
+  fi
+  exit 0
+}
 
 case "$action" in
   register|off) sid=${3-} ;;
   mark|check)
     [ "$#" -eq 2 ] || fail "usage: guard.sh $action <agent>"
     input=$(cat) || fail 'cannot read hook input'
-    sid=$(jq -er '.session_id | select(type == "string" and length > 0)' <<<"$input") || fail 'hook input needs a session_id'
+    if [ "$agent" = antigravity ]; then
+      sid=$(jq -er '.conversationId | select(type == "string" and length > 0)' <<<"$input") || fail 'hook input needs a conversationId'
+    else
+      sid=$(jq -er '.session_id | select(type == "string" and length > 0)' <<<"$input") || fail 'hook input needs a session_id'
+    fi
     ;;
   *) fail 'action must be register, mark, check, or off' ;;
 esac
@@ -79,7 +90,7 @@ if [ "$action" = register ]; then
 fi
 
 # Installed global hooks are silent for sessions that have not invoked longwork.
-[ -e "$state" ] || exit 0
+[ -e "$state" ] || ok_empty
 record=$(cat -- "$state") || fail 'cannot read guard state'
 jq -e '(.dir | type == "string") and (.mark | type == "string") and
   (.phase == "init" or .phase == "active") and (.blocked | type == "boolean")' \
@@ -89,13 +100,19 @@ phase=$(jq -r '.phase' <<<"$record")
 blocked=$(jq -r '.blocked' <<<"$record")
 
 if [ "$action" = mark ]; then
+  if [ "$agent" = antigravity ]; then
+    # Antigravity PreInvocation runs before every model call in a turn; only
+    # snapshot the turn baseline on invocationNum == 0.
+    inv=$(jq -r '.invocationNum // 0' <<<"$input") || fail 'invalid PreInvocation input'
+    [ "$inv" = 0 ] || ok_empty
+  fi
   # Codex may submit the Stop reason as a new prompt. Keep the original baseline
   # until the repair is checked, rather than treating it as a fresh user turn.
-  [ "$blocked" = true ] && exit 0
+  [ "$blocked" = true ] && ok_empty
   mark=$(fingerprint) || mark=''
   record=$(jq --arg mark "$mark" '.mark = $mark' <<<"$record") || fail 'cannot encode turn baseline'
   save
-  exit 0
+  ok_empty
 fi
 
 reason=''
@@ -105,7 +122,7 @@ elif current=$(fingerprint); then
   if [ "$phase" = init ]; then
     record=$(jq --arg mark "$current" '.phase = "active" | .mark = $mark | .blocked = false' <<<"$record") || fail 'cannot activate initialized task'
     save
-    exit 0
+    ok_empty
   fi
   mark=$(jq -r '.mark' <<<"$record")
   if [ -z "$mark" ]; then
@@ -115,7 +132,7 @@ elif current=$(fingerprint); then
   fi
 elif [ "$phase" = init ]; then
   # Init interviews can span turns before the workflow creates the four files.
-  exit 0
+  ok_empty
 else
   reason="task files in $dir are missing or unreadable; report the issue and follow longwork's issue procedure"
 fi
@@ -125,18 +142,31 @@ if [ -z "$reason" ]; then
     record=$(jq '.blocked = false' <<<"$record") || fail 'cannot finish repair check'
     save
   fi
-  exit 0
+  ok_empty
 fi
 
-retry=$(jq -r '.stop_hook_active == true' <<<"$input") || fail 'invalid Stop input'
+if [ "$agent" = antigravity ]; then
+  retry=$(jq -r '.continuationActive == true' <<<"$input") || fail 'invalid Stop input'
+else
+  retry=$(jq -r '.stop_hook_active == true' <<<"$input") || fail 'invalid Stop input'
+fi
 if [ "$blocked" = true ] || [ "$retry" = true ]; then
   record=$(jq '.blocked = false' <<<"$record") || fail 'cannot finish repair check'
   save
+  if [ "$agent" = antigravity ]; then
+    # Antigravity Stop protojson only accepts decision and reason (no systemMessage).
+    ok_empty
+  fi
   jq -n --arg message "longwork guard: unresolved after continuation: $reason. No further automatic retry; report this limitation to the user." \
     '{systemMessage:$message}'
 else
   record=$(jq '.blocked = true' <<<"$record") || fail 'cannot record repair attempt'
   save
-  jq -n --arg reason "longwork: $reason. Then end the turn; if unable to repair, explain why." \
-    '{decision:"block", reason:$reason}'
+  if [ "$agent" = antigravity ]; then
+    jq -n --arg reason "longwork: $reason. Then end the turn; if unable to repair, explain why." \
+      '{decision:"continue", reason:$reason}'
+  else
+    jq -n --arg reason "longwork: $reason. Then end the turn; if unable to repair, explain why." \
+      '{decision:"block", reason:$reason}'
+  fi
 fi

@@ -1,0 +1,16 @@
+{
+  "longwork-guard": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "bash \"$HOME/.agents/skills/longwork/guard.sh\" mark antigravity"
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "bash \"$HOME/.agents/skills/longwork/guard.sh\" check antigravity"
+      }
+    ]
+  }
+}

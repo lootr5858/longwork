@@ -17,7 +17,7 @@ hooks:
 
 Task request: $ARGUMENTS
 
-This entry serves Claude Code and Codex. Follow only your agent's section; the other section's variables are not set for you. Then read `WORKFLOW.md` in this skill's directory (the folder holding this SKILL.md) and follow it. Resolve templates from its `templates/`. Do not invoke the `longwork` skill again.
+This entry serves Claude Code, Codex, and Antigravity. Follow only your agent's section; the other sections' variables are not set for you. Then read `WORKFLOW.md` in this skill's directory (the folder holding this SKILL.md) and follow it. Resolve templates from its `templates/`. Do not invoke the `longwork` skill again.
 
 Shared rules: run each guard command by itself, with nothing chained before or after it; pass the task directory as one safely quoted shell argument; include `init` only for an init request; never paste raw user text into shell code, invent a session ID, or guess a missing task directory. `on` means bound; `pending initialization` means checks begin once all four files exist. A failed command means the guard is unavailable: tell the user before continuing, and do not claim enforcement.
 
@@ -33,6 +33,13 @@ Shared rules: run each guard command by itself, with nothing chained before or a
 - Registration does not prove hooks are installed or trusted; setup verifies that.
 - Use the runtime's supported subagent models for tiers; do not invent mappings.
 - Deactivate on request: `bash "<skill-dir>/guard.sh" off codex "${CODEX_THREAD_ID:?native Codex thread ID is unavailable}"`
+
+## Antigravity
+
+- Register: `bash "<skill-dir>/guard.sh" register antigravity "${ANTIGRAVITY_CONVERSATION_ID:?native Antigravity conversation ID is unavailable}" [init] "<task-dir>"`. If the ID is unavailable, report that activation is unavailable.
+- Registration does not prove hooks are installed; setup verifies that.
+- Subagent tiers: `light` → `flash_lite`; `standard` → `flash`; `deep` → `inherit`.
+- Deactivate on request: `bash "<skill-dir>/guard.sh" off antigravity "${ANTIGRAVITY_CONVERSATION_ID:?native Antigravity conversation ID is unavailable}"`
 
 ## Other agents
 
