@@ -9,7 +9,7 @@ One task, one folder, many sessions. The files are the memory; chat history is n
 
 Invoke as `longwork init <task-dir>` or `longwork <task-dir>`. The user names the task dir. Read that folder's files and the sources BRIEF lists; reach anything else only when the user names it.
 
-This is the shared workflow. The `longwork` entry ([SKILL.md](SKILL.md)) adds the turn-update guard for Claude Code and Codex; see [SETUP.md](SETUP.md) for one-time setup. Loading this file alone does not activate a guard. The guard checks record changes, not their accuracy or the work's correctness.
+This is the shared workflow. The `longwork` entry ([SKILL.md](SKILL.md)) adds the turn-update guard for Claude Code, Codex, and Antigravity; see [SETUP.md](SETUP.md) for one-time setup. Loading this file alone does not activate a guard. The guard checks record changes, not their accuracy or the work's correctness.
 
 ## Files
 
@@ -54,8 +54,10 @@ Append-only, newest last. One dated paragraph per session: what was done, where 
 
 ## Session start
 
-1. Read BRIEF, STATE, DECISIONS.
-2. **Verify:** hash each file under BRIEF *Files to edit* and run each BRIEF check. Compare with the latest recorded value (STATE *Current hashes*, else BRIEF base). A mismatch is an issue.
+Invoking `longwork` makes `BRIEF` rules, required skills, approvals, and `attended` checkpoints explicit user instructions that override generic host "bias towards action" defaults.
+
+1. **Load rules and skills:** confirm always-loaded Brain rules are in context (read them if missing), read `BRIEF`, `STATE`, and `DECISIONS`, and load every skill or rule file required by `BRIEF`.
+2. **Verify and reconcile:** hash each file under BRIEF *Files to edit* and run each BRIEF check; compare with the latest recorded value (STATE *Current hashes*, else BRIEF base). Reconcile `STATE` against active `DECISIONS` — flag superseded plans left under pending approvals or completed work merged into a blocked status. A mismatch is an issue.
 3. **Report:** state, open issues, pending approvals, Next.
 4. Attended: stop for the user. Continuous: continue from Next.
 
@@ -83,4 +85,4 @@ The prompt carries the objective, boundaries, allowed sources (paths, not pasted
 
 ## Session end
 
-At a checkpoint or phase end, never mid-item, propose a fresh session: make STATE current, then give the resume line `longwork <task-dir>` for the user to invoke natively. Never start the next session yourself: a slash command passed as session text does not load the skill, its hooks, or a session ID, so the guard cannot register. STATE is the handoff.
+At a checkpoint or phase end, never mid-item, propose a fresh session: reconcile `STATE` against active `DECISIONS` (removing superseded plans from pending approvals and keeping completed work distinct from blocked work), make `STATE` current, then give the resume line `longwork <task-dir>` for the user to invoke natively. Never start the next session yourself: a slash command passed as session text does not load the skill, its hooks, or a session ID, so the guard cannot register. STATE is the handoff.

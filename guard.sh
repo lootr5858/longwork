@@ -128,7 +128,7 @@ elif current=$(fingerprint); then
   if [ -z "$mark" ]; then
     reason="turn baseline is unavailable for $dir; report the guard failure and re-register"
   elif [ "$current" = "$mark" ]; then
-    reason="task files in $dir are unchanged this turn. Update STATE (Next, changes) and DECISIONS (user input); if nothing changed, append one LOG line"
+    reason="task files in $dir are unchanged this turn. Update STATE (Next, changes; reconcile against active DECISIONS) and DECISIONS (user input); if nothing changed, append one LOG line"
   fi
 elif [ "$phase" = init ]; then
   # Init interviews can span turns before the workflow creates the four files.
