@@ -101,6 +101,10 @@ The guard detects record changes, not their accuracy, approval compliance, or
 the correctness of the task's output. It deliberately permits init interview
 turns before all four records exist and warns rather than retrying indefinitely.
 
+## User-visible output
+
+The guard can open a continuation turn when the task records are unchanged. That continuation is an enforcement prompt and cannot preserve earlier client-rendered commentary. Agents must put the complete substantive result in the final response of the active turn and repeat it in a repair continuation when one occurs. Async question cards are unsuitable for longwork checkpoints because clients may not keep them visible after the turn ends.
+
 ## Migration and validation
 
 Move the old `longwork-cc` installation outside skill discovery; remove only

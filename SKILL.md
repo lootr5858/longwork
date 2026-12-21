@@ -21,6 +21,10 @@ This entry serves Claude Code, Codex, and Antigravity. Follow only your agent's 
 
 Shared rules: run each guard command by itself, with nothing chained before or after it; pass the task directory as one safely quoted shell argument; include `init` only for an init request; never paste raw user text into shell code, invent a session ID, or guess a missing task directory. `on` means bound; `pending initialization` means checks begin once all four files exist. A failed command means the guard is unavailable: tell the user before continuing, and do not claim enforcement.
 
+## User-visible output
+
+Put every substantive result, table, question, decision request, evidence summary and resume line in the final response. Commentary and tool output may be collapsed by the client. Do not rely on them or on async question cards for durable user-visible content. When a Stop hook opens a repair turn, repeat the complete substantive result in that continuation's final response.
+
 ## Claude Code
 
 - Register: `bash "${CLAUDE_SKILL_DIR}/guard.sh" register claude "${CLAUDE_SESSION_ID}" [init] "<task-dir>"`

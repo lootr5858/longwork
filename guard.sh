@@ -163,10 +163,10 @@ else
   record=$(jq '.blocked = true' <<<"$record") || fail 'cannot record repair attempt'
   save
   if [ "$agent" = antigravity ]; then
-    jq -n --arg reason "longwork: $reason. Then end the turn; if unable to repair, explain why." \
+    jq -n --arg reason "longwork: $reason. Put the complete user-facing result in the final response for this continuation because earlier commentary and async prompt content may not persist. Then end the turn; if unable to repair, explain why." \
       '{decision:"continue", reason:$reason}'
   else
-    jq -n --arg reason "longwork: $reason. Then end the turn; if unable to repair, explain why." \
+    jq -n --arg reason "longwork: $reason. Put the complete user-facing result in the final response for this continuation because earlier commentary and async prompt content may not persist. Then end the turn; if unable to repair, explain why." \
       '{decision:"block", reason:$reason}'
   fi
 fi

@@ -69,6 +69,8 @@ Append-only, newest last. One dated paragraph per session: what was done, where 
 
 Before the turn ends, the files reflect it: STATE for Next and anything that changed, DECISIONS for any user input, or one LOG line when nothing else changed.
 
+User-visible output belongs in the final response. Put substantive results, tables, questions, decision requests, evidence summaries and resume lines there. Commentary and tool output may be collapsed by the client, and async question cards may disappear. When a Stop hook opens a repair turn, repeat the complete substantive result in that continuation's final response.
+
 ## Subagents
 
 Delegate read-heavy or parallel work, tagged with a tier; the platform maps tiers to models:
