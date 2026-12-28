@@ -26,6 +26,12 @@ Skeletons: [`templates/`](templates/). Add subfolders as the task needs (`plans/
 
 Stable. To change it, show the user the exact edit and wait for approval. Each rule cites the D-ID that set it.
 
+Keep fundamental distinctions here when confusing them
+would change the work. State what each term means, what
+determines it, and its source or D-ID. When a user
+correction establishes such a distinction, propose the
+BRIEF edit alongside recording the correction.
+
 Mode is `attended` by default: stop at every ⏸ checkpoint and every question. BRIEF may mark named steps `continuous`: stop only on an issue.
 
 ### STATE
@@ -36,9 +42,18 @@ Keep it under ~1,500 words. Past that, at the next checkpoint move resolved and 
 
 ### DECISIONS
 
-The ledger of the user's word. Record every decision, approval, preference, correction, or fact the user gives, in the turn it is given: `D-nn`, date, the user's words (quote or tight paraphrase), scope.
+Record every decision, approval, preference, correction
+or fact the user gives, in the turn it is given: D-ID,
+date, the user's words and scope. Quote wording that
+determines meaning. For an approval, preserve exactly
+what was approved, including its conditions and limits.
 
-Append-only. A change is a new entry marked `supersedes D-x`; set the old entry's status to `superseded by D-y`. Entries are never deleted or reworded.
+Keep agent interpretations, proposals and derived
+conclusions separate from the user's decisions.
+
+Append-only, including during cleanup. A change is a
+new entry marked `supersedes D-x`. Update only the old
+entry's status to `superseded by D-y`.
 
 **Conflict:** when new input contradicts an active entry, stop, show both side by side, and ask which holds. Record the answer as a new entry.
 
@@ -64,7 +79,21 @@ Invoking `longwork` makes `BRIEF` rules, required skills, approvals, and `attend
 ## During work
 
 - Before a file's first edit in a session, re-hash it against its latest recorded value. After an approved edit, record the new hash in STATE.
-- Take project facts only from BRIEF sources, the task files, or the user. When a fact is missing, stop and say exactly what is missing.
+- Establish project facts from BRIEF sources and user
+  decisions. Trace recorded conclusions back to their
+  evidence before relying on them. Distinguish source
+  facts, user decisions, proposals and derived results.
+
+- Before dependent work, establish the relevant
+  existing behaviour, agreed design and constraints.
+  Resolve contradictions and missing premises first.
+  When a required fact is unavailable, stop and state
+  exactly what is missing.
+
+- For verification, establish the valid input domain
+  and expected behaviour independently of the
+  implementation being checked. Report actual coverage,
+  exclusions and remaining uncertainty.
 - **Issue** (mismatch, conflict, surprise, failed check): stop; record `I-nn` in STATE with symptom and evidence; find the root cause; propose fixes; act after the user approves. Record the approval in DECISIONS and the resolution in LOG.
 
 ## Every turn
@@ -82,6 +111,26 @@ Delegate read-heavy or parallel work, tagged with a tier; the platform maps tier
 - `deep`: design, correctness-critical judgement.
 
 The prompt carries the objective, boundaries, allowed sources (paths, not pasted content), output format, and done-when. The return is ≤ ~300 words: result, evidence paths, confidence, gaps. Larger output goes to `<task-dir>/scratch/`, and only its path returns.
+
+For consequential work, where a wrong premise or
+result would propagate into later decisions, design
+or implementation, obtain an independent check.
+
+Use a deep reviewer to challenge the premises before
+substantial dependent work and the result before
+acceptance. Give it the original objective, constraints
+and primary sources. Have it independently establish
+what is correct and identify unsupported claims,
+counterexamples and coverage gaps.
+
+Reuse independent evidence that already settles the
+question. Resolve material objections before proceeding.
+If independent verification is unavailable, report
+what remains unverified.
+
+Mark an item done only when its acceptance conditions
+are met. Record the supporting evidence and any limits
+in its STATE note or link to them.
 
 ## Session end
 
