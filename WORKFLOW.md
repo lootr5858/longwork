@@ -112,21 +112,6 @@ Delegate read-heavy or parallel work, tagged with a tier; the platform maps tier
 
 The prompt carries the objective, boundaries, allowed sources (paths, not pasted content), output format, and done-when. The return is ≤ ~300 words: result, evidence paths, confidence, gaps. Larger output goes to `<task-dir>/scratch/`, and only its path returns.
 
-For consequential work, where a wrong premise or
-result would propagate into later decisions, design
-or implementation, obtain an independent check.
-
-Use a deep reviewer to challenge the premises before
-substantial dependent work and the result before
-acceptance. Give it the original objective, constraints
-and primary sources. Have it independently establish
-what is correct and identify unsupported claims,
-counterexamples and coverage gaps.
-
-Reuse independent evidence that already settles the
-question. Resolve material objections before proceeding.
-If independent verification is unavailable, report
-what remains unverified.
 
 Mark an item done only when its acceptance conditions
 are met. Record the supporting evidence and any limits
